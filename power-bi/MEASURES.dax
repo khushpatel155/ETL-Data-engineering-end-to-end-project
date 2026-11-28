@@ -1,0 +1,63 @@
+// Starter DAX measures for the Olist case study.
+// Create these in Power BI after loading the matching tables/columns.
+// Confirm every result against source data before using it in the portfolio.
+
+Orders =
+DISTINCTCOUNT ( FactOrders[order_id] )
+
+Payment Value =
+SUM ( FactPayments[payment_value] )
+
+Average Payment per Order =
+DIVIDE ( [Payment Value], [Orders] )
+
+Order Items =
+COUNTROWS ( FactOrderItems )
+
+Item Sales Value =
+SUM ( FactOrderItems[price] )
+
+Freight Value =
+SUM ( FactOrderItems[freight_value] )
+
+Average Delivery Days =
+AVERAGEX (
+    FILTER (
+        FactOrders,
+        NOT ISBLANK ( FactOrders[order_purchase_timestamp] )
+            && NOT ISBLANK ( FactOrders[order_delivered_customer_date] )
+    ),
+    DATEDIFF (
+        FactOrders[order_purchase_timestamp],
+        FactOrders[order_delivered_customer_date],
+        DAY
+    )
+)
+
+Orders with Delivery Estimate =
+CALCULATE (
+    [Orders],
+    FILTER (
+        FactOrders,
+        NOT ISBLANK ( FactOrders[order_delivered_customer_date] )
+            && NOT ISBLANK ( FactOrders[order_estimated_delivery_date] )
+    )
+)
+
+On-Time Orders =
+CALCULATE (
+    [Orders],
+    FILTER (
+        FactOrders,
+        NOT ISBLANK ( FactOrders[order_delivered_customer_date] )
+            && NOT ISBLANK ( FactOrders[order_estimated_delivery_date] )
+            && FactOrders[order_delivered_customer_date]
+                <= FactOrders[order_estimated_delivery_date]
+    )
+)
+
+On-Time Delivery Rate =
+DIVIDE ( [On-Time Orders], [Orders with Delivery Estimate] )
+
+Average Review Score =
+AVERAGE ( FactOrders[review_score] )

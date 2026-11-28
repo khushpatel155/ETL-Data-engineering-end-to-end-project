@@ -1,0 +1,2 @@
+# Keep downloaded source data out of Git.
+/data/raw/
