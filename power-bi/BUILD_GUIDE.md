@@ -6,10 +6,16 @@ Build a portfolio-ready report for an e-commerce owner or operations manager. Th
 
 **Current status:** planning and starter measures. No report or analyzed findings have been produced yet.
 
+**Completed:** Step 1 — all nine CSV files are present under `data/raw/` and their headers have been checked.
+
+**Current step:** Step 2 — load each CSV into Power Query and set the correct data types.
+
+For the first table, follow [Step 2 — products](./STEP_02_PRODUCTS.md).
+
 ## First milestone: a working report in Power BI Desktop
 
 1. Download the Olist CSV dataset from the Kaggle page linked in the root README and extract it locally. Do not commit the source CSVs.
-2. Open Power BI Desktop and use **Get data → Text/CSV** to load the relevant tables. For the first version, use orders, order items, payments, products, sellers, customers, and reviews.
+2. Open Power BI Desktop and use **Get data → Text/CSV** to load all nine CSV files: orders, customers, order items, payments, reviews, products, sellers, geolocation, and product-category translation.
 3. In Power Query, set data types, trim text, handle null timestamps, remove or flag invalid rows, and inspect duplicate keys. Keep a note of every cleanup decision. This is the same approach we can use for a small-business Excel or CSV engagement.
 4. Create the model described below. Keep each fact table at its stated grain; do not join raw order items and raw payments into one table because that multiplies rows and inflates totals.
 5. Add the starter measures from `MEASURES.dax`. Check several totals against the source tables before designing visuals.
@@ -29,10 +35,14 @@ Use a small star schema with shared dimensions and separate facts:
 | `DimProduct` | One row per product | Product category and product attributes |
 | `DimSeller` | One row per seller | Seller location attributes |
 | `DimCustomer` | One row per customer | Customer location attributes |
+| `DimGeolocation` | Many coordinate rows per zip-code prefix | Latitude, longitude, city, and state lookup; aggregate or deduplicate by prefix before relating it |
+| `DimCategoryTranslation` | One row per Portuguese category | English category label for product reporting |
 
 Create one-to-many relationships from dimensions to facts, with single-direction filtering. Connect `FactOrders[order_id]` to each order-level fact's `order_id` only if you use a deliberate bridge/order dimension to avoid ambiguous paths. For the first report, a practical alternative is to leave the facts separate and write measures that use the appropriate fact table; create a distinct `DimOrder` (one row per order) if cross-fact filtering is needed. Avoid bidirectional relationships as a quick fix.
 
 Create a proper calendar table, mark it as the date table, and relate it to `FactOrders` by purchase date. Delivery-date analysis can use a second inactive relationship or a separate role-playing date table if needed later.
+
+The reviews file is not guaranteed to be one row per order in every downloaded version. Validate its grain before relating it. If the report needs one review score per order, group reviews by `order_id` in Power Query and document the rule used for multiple reviews. The geolocation file contains many rows for a zip-code prefix, so do not connect it directly as a one-to-many dimension until it has been reduced to a unique prefix lookup.
 
 ## First page: Executive overview
 
